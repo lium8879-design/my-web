@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SCL-90 深度心理健康评估</title>
+    <style>
+        /* --- 基础重置 --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Heiti SC", sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+            line-height: 1.5; /* 稍微调小行高 */
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* --- 容器 --- */
+        .container {
+            max-width: 700px;
+            margin: 0 auto;
+            padding: 15px; /* 减小外边距 */
+            width: 100%;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.03);
+            padding: 20px; /* 减小卡片内边距 */
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+            position: relative;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card.auto-height {
+            min-height: auto;
+            display: block;
+        }
+
+        /* --- 字体排版 --- */
+        h1 { color: #1e293b; font-weight: 800; letter-spacing: -0.5px; }
+        h2 { color: #334155; font-weight: 700; }
+        .text-center { text-align: center; }
+        .text-blue { color: #4f46e5; }
+        .text-desc { color: #64748b; font-size: 13px; }
+
+        /* --- 按钮 --- */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 24px; /* 稍微缩小按钮 */
+            border-radius: 50px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            outline: none;
+            gap: 6px;
+            user-select: none;
+            letter-spacing: 0.5px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #4338ca 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+        }
+        .btn-primary:active { transform: scale(0.98); }
+        .btn-primary:disabled { background: #cbd5e1; cursor: not-allowed; box-shadow: none; }
+        
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: #475569;
+        }
+        .btn-secondary:active { background-color: #e2e8f0; }
+
+        /* --- 选项按钮 (紧凑优化) --- */
+        .option-group { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .option-btn {
+            width: 100%;
+            text-align: left;
+            padding: 12px 16px; /* 显著减小内边距 */
+            margin-bottom: 10px; /* 减小间距 */
+            background: white;
+            border: 1.5px solid #f1f5f9;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+        }
+        @media (hover: hover) {
+            .option-btn:hover { border-color: #c7d2fe; background-color: #f5f3ff; }
+        }
+        .option-btn:active { background-color: #eef2ff; }
+        .option-btn.selected {
+            border-color: #4f46e5;
+            background-color: #eef2ff;
+            box-shadow: 0 0 0 2px #e0e7ff;
+        }
+        .option-label { font-weight: bold; color: #334155; font-size: 15px; } /* 稍微调小字号 */
+        .selected .option-label { color: #3730a3; }
+        .option-desc { font-size: 12px; color: #94a3b8; margin-top: 2px; } /* 描述更紧凑 */
+        .selected .option-desc { color: #6366f1; }
+
+        /* --- 进度条 --- */
+        .progress-wrapper { margin-bottom: 15px; } /* 减小间距 */
+        .progress-track {
+            background-color: #f1f5f9;
+            height: 6px; /* 变细一点 */
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-bar {
+            background: linear-gradient(90deg, #4f46e5, #818cf8);
+            height: 100%;
+            transition: width 0.3s ease-out;
+        }
+
+        /* --- 结果页 --- */
+        .result-header {
+            padding: 30px 20px;
+            color: white;
+            border-radius: 16px 16px 0 0;
+            margin: -20px -20px 20px -20px;
+            position: relative;
+            overflow: hidden;
+        }
+        /* 装饰圆圈 */
+        .result-header::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 300px;
+            height: 300px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+
+        .bg-green { background: linear-gradient(135deg, #059669 0%, #10b981 100%); }
+        .bg-blue { background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%); }
+        .bg-orange { background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%); }
+        .bg-red { background: linear-gradient(135deg, #dc2626 0%, #ef4444 100%); }
+
+        .score-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .score-box {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 12px;
+            text-align: center;
+        }
+        .score-val { font-size: 22px; font-weight: 800; margin: 4px 0; letter-spacing: -1px;}
+
+        /* --- 因子卡片 --- */
+        .factor-card {
+            border: 1px solid #f1f5f9;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        }
+        .factor-header {
+            padding: 12px 16px;
+            background: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+        }
+        .factor-body { padding: 16px; }
+        .tag-warn { background: #fff7ed; color: #c2410c; padding: 2px 8px; border-radius: 6px; font-size: 12px; font-weight: bold; border: 1px solid #fed7aa; }
+
+        .advice-section {
+            background: #fdf2f8; 
+            border: 1px solid #fbcfe8;
+            padding: 16px;
+            border-radius: 16px;
+            margin-top: 20px;
+        }
+        
+        .fade-in { animation: fadeIn 0.5s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* 打印 */
+        @media print {
+            body { background: white; }
+            .no-print { display: none !important; }
+            .result-header { color: black !important; background: none !important; border-bottom: 2px solid #333; }
+        }
+        /* 移动端 */
+        @media (max-width: 600px) {
+            .score-grid { grid-template-columns: 1fr; }
+            .container { padding: 10px; } /* 更小的边距 */
+            .card { padding: 20px 15px; } /* 左右内边距更小 */
+            h1 { font-size: 22px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="container">
+        <div class="text-center" style="margin-top: 50px;">
+            <p>正在加载...</p>
+        </div>
+    </div>
+
+<script>
+    // --- 核心数据 (SCL-90) ---
+    const questions = [
+        "1. 头痛", "2. 神经过敏，心中不踏实", "3. 头脑中有不必要的想法或字句盘旋", "4. 头晕或昏倒", "5. 对异性的兴趣减退",
+        "6. 对旁人责备求全", "7. 感到别人能控制您的思想", "8. 责怪别人制造麻烦", "9. 忘性大", "10. 担心自己的衣饰整齐及仪态的端正",
+        "11. 容易烦恼和激动", "12. 胸痛", "13. 害怕空旷的场所或街道", "14. 感到自己的精力下降，活动减慢", "15. 想结束自己的生命",
+        "16. 听到旁人听不到的声音", "17. 发抖", "18. 感到大多数人都不可信", "19. 胃口不好", "20. 容易哭泣",
+        "21. 同异性相处时感到害羞不自在", "22. 感到受骗，中了圈套或有人想抓住您", "23. 无缘无故地突然感到害怕", "24. 自己不能控制地发脾气", "25. 怕单独出门",
+        "26. 经常责怪自己", "27. 腰痛", "28. 感到难以完成任务", "29. 感到孤独", "30. 感到苦闷",
+        "31. 过分担忧", "32. 对事物不感兴趣", "33. 感到害怕", "34. 您的感情容易受到伤害", "35. 旁人能知道您的私下想法",
+        "36. 感到别人不理解您、不同情您", "37. 感到人们对您不友好，不喜欢您", "38. 做事必须做得很慢以保证做得正确", "39. 心跳得很厉害", "40. 恶心或胃部不舒服",
+        "41. 感到比不上他人", "42. 肌肉酸痛", "43. 感到有人在监视您、谈论您", "44. 难以入睡", "45. 做事必须反复检查",
+        "46. 难以作出决定", "47. 怕乘电车、公共汽车、地铁或火车", "48. 呼吸有困难", "49. 一阵阵发冷或发热", "50. 因为感到害怕而避开某些东西、场合或活动",
+        "51. 脑子变空了", "52. 身体发麻或刺痛", "53. 喉咙有梗塞感", "54. 感到没有前途没有希望", "55. 不能集中注意力",
+        "56. 感到身体的某一部分软弱无力", "57. 感到紧张或容易紧张", "58. 感到手或脚发重", "59. 想到死亡的事", "60. 吃得太多",
+        "61. 当别人看着您或谈论您时感到不自在", "62. 有一些不属于您自己的想法", "63. 有想打人或伤害他人的冲动", "64. 醒得太早", "65. 必须反复洗手、点数目或触摸某些东西",
+        "66. 睡得不稳不深", "67. 有想摔坏或破坏东西的冲动", "68. 有别人想占您便宜的想法", "69. 对平时不做的事情感到非常介意", "70. 在公共场合吃东西时感到很不舒服",
+        "71. 经常因事情不顺利而生气", "72. 经常不吃东西", "73. 不信任别人", "74. 经常大笑或大哭", "75. 感到在异性面前很紧张",
+        "76. 别人对您的成绩没有作出恰当的评价", "77. 感到即使和别人在一起也感到孤单", "78. 感到坐立不安，心神不定", "79. 感到自己没有价值", "80. 感到熟悉的东西变成陌生或不真实",
+        "81. 大叫或摔东西", "82. 害怕要在公共场合昏倒", "83. 感到别人想利用您", "84. 既然过去的事情已经无可挽回，就让它过去吧", "85. 感到要受到惩罚",
+        "86. 感到不得不做某些事情", "87. 感到身体严重不适", "88. 哪怕是极小的事情也感到非常困难", "89. 感到前途渺茫", "90. 感到要发疯了"
+    ];
+
+    const factors = {
+        "躯体化": [0, 3, 11, 26, 39, 41, 47, 48, 51, 52, 55, 57],
+        "强迫症状": [2, 8, 9, 27, 37, 44, 45, 50, 54, 64],
+        "人际关系敏感": [5, 20, 33, 35, 36, 40, 60, 68, 72],
+        "抑郁": [4, 13, 14, 19, 21, 25, 28, 29, 30, 31, 53, 70, 78],
+        "焦虑": [1, 16, 22, 32, 38, 56, 71, 77, 79, 85],
+        "敌对": [10, 23, 62, 66, 73, 80],
+        "恐怖": [12, 24, 46, 49, 69, 74, 81],
+        "偏执": [7, 17, 42, 67, 75, 82],
+        "精神病性": [6, 15, 34, 61, 76, 83, 84, 86, 87, 89],
+        "其他(睡眠/饮食)": [18, 43, 58, 59, 63, 65, 88]
+    };
+
+    const factorDefinitions = {
+        "躯体化": "反映身体不适感（头痛/背痛等），常是心理压力在身体上的投射。",
+        "强迫症状": "指那些明知没必要，但无法摆脱的无意义思想或冲动。",
+        "人际关系敏感": "指在人际交往中的不自在感、自卑或过度敏感。",
+        "抑郁": "反映苦闷、动力缺乏、生活兴趣减退等情绪体验。",
+        "焦虑": "指无实质性内容的紧张、神经过敏或惊恐发作。",
+        "敌对": "反映对他人的敌对思想，如容易厌烦、争论、摔物。",
+        "恐怖": "指对特定场所、事物（如广场/社交）的非理性恐惧。",
+        "偏执": "指猜疑、妄想、总觉得别人在议论自己。",
+        "精神病性": "反映幻听、思维播散或生活方式的退缩与孤僻。",
+        "其他(睡眠/饮食)": "主要反映睡眠障碍（失眠/早醒）和饮食习惯改变。"
+    };
+
+    const options = [
+        { value: 1, label: "从无", desc: "完全没有感觉" },
+        { value: 2, label: "轻度", desc: "有感觉但不影响生活" },
+        { value: 3, label: "中度", desc: "有一定影响" },
+        { value: 4, label: "偏重", desc: "经常出现，影响较大" },
+        { value: 5, label: "严重", desc: "非常严重，无法忍受" }
+    ];
+
+    const svgs = {
+        arrowRight: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>',
+        arrowLeft: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>',
+        check: '<svg width="20" height="20" fill="none" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>',
+        print: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><path d="M6 14h12v8H6z"/></svg>',
+        refresh: '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>',
+        star: '<svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>'
+    };
+
+    // --- 状态与逻辑 ---
+    let state = { step: 'intro', idx: 0, ans: new Array(90).fill(0), isJumping: false };
+    let jumpTimer = null;
+    const app = document.getElementById('app');
+
+    function render() {
+        if(state.step === 'intro') renderIntro();
+        else if(state.step === 'test') renderTest();
+        else if(state.step === 'result') renderResult();
+        window.scrollTo(0, 0);
+    }
+
+    function renderIntro() {
+        app.innerHTML = `
+            <div class="card auto-height text-center fade-in" style="border-top: 6px solid #4f46e5;">
+                <div style="margin-bottom: 20px;">
+                    <h1 style="font-size: 24px; margin-bottom: 8px; color: #1e293b;">SCL-90 深度心理健康评估</h1>
+                    <div style="display:inline-block; background:#e0e7ff; color:#3730a3; padding:2px 10px; border-radius:12px; font-size:12px; font-weight:bold;">
+                        专业版 · 医院通用标准
+                    </div>
+                </div>
+                
+                <div style="background:#f8fafc; padding: 20px; border-radius: 12px; text-align: left; margin-bottom: 20px; border:1px solid #e2e8f0;">
+                    <h3 class="text-blue font-bold mb-2" style="display:flex; align-items:center; gap:6px; font-size:16px;">
+                        ${svgs.star} 为什么选择这个测试？
+                    </h3>
+                    <p style="color: #475569; font-size: 14px; margin-bottom: 15px;">
+                        SCL-90（症状自评量表）被称为<strong>“心理健康的CT扫描”</strong>。它是目前全球公认最权威的心理健康筛查工具之一。
+                    </p>
+                    <ul style="padding-left: 20px; color: #475569; font-size: 13px; line-height: 1.6;">
+                        <li>🏥 <strong>三甲医院标准：</strong> 心理科门诊、高校心理中心最常用的首诊量表。</li>
+                        <li>🔍 <strong>全维度扫描：</strong> 涵盖情绪、思维、睡眠、人际等10大维度。</li>
+                        <li>🛡️ <strong>自我觉察：</strong> 帮助你量化当下的心理压力值。</li>
+                    </ul>
+                </div>
+
+                <div style="text-align: left; margin-bottom: 25px; font-size: 13px; color: #64748b;">
+                    <p class="font-bold text-blue">测前须知：</p>
+                    <ul style="padding-left: 20px; margin-top:5px;">
+                        <li>本测验共90题，约需5-10分钟。</li>
+                        <li>请凭<strong>第一直觉</strong>回答，不要过多思考。</li>
+                        <li>结果仅供自我筛查与参考，非医学诊断书。</li>
+                    </ul>
+                </div>
+
+                <button class="btn btn-primary" style="width:100%;" onclick="startTest()">
+                    开始深度评估 ${svgs.arrowRight}
+                </button>
+            </div>
+        `;
+    }
+
+    function renderTest() {
+        const q = questions[state.idx];
+        const progress = ((state.idx + 1) / 90) * 100;
+        const curVal = state.ans[state.idx];
+
+        let optionsHtml = options.map(opt => {
+            const isSel = curVal === opt.value;
+            return `
+                <div class="option-btn ${isSel ? 'selected' : ''}" onclick="selectOption(${opt.value})">
+                    <div>
+                        <div class="option-label">${opt.value}分 - ${opt.label}</div>
+                        <div class="option-desc">${opt.desc}</div>
+                    </div>
+                    ${isSel ? svgs.check : ''}
+                </div>
+            `;
+        }).join('');
+
+        const prevBtnVisibility = state.isJumping ? 'visibility:hidden' : 'visibility:visible';
+
+        app.innerHTML = `
+            <div style="width: 100%;">
+                <div class="progress-wrapper">
+                    <div style="display:flex; justify-content:space-between; font-size:12px; color:#64748b; margin-bottom:6px; font-weight:600;">
+                        <span>评估进度</span>
+                        <span>${state.idx + 1} / 90</span>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-bar" style="width: ${progress}%"></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <span style="background:#e0e7ff; color:#4f46e5; padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 800; display: inline-block; margin-bottom: 10px; width: fit-content; letter-spacing:1px;">
+                        QUESTION ${state.idx + 1}
+                    </span>
+                    <h2 style="font-size: 20px; margin-bottom: 20px; color: #1e293b; line-height: 1.4; font-weight:700;">${q}</h2>
+                    
+                    <div class="option-group">
+                        ${optionsHtml}
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; margin-top: 20px; border-top: 1px solid #f1f5f9; padding-top: 15px;">
+                        <button class="btn btn-secondary" style="${prevBtnVisibility}" onclick="prevStep()" ${state.idx === 0 ? 'disabled' : ''}>
+                            ${svgs.arrowLeft} 上一题
+                        </button>
+                        <button class="btn btn-primary" onclick="nextStep()" ${curVal === 0 ? 'disabled' : ''}>
+                            ${state.idx === 89 ? '生成报告' : '下一题'} ${svgs.arrowRight}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderResult() {
+        const res = calcScore();
+        const advice = getOverall(res.avg, res.max);
+
+        let factorsHtml = '';
+        for (let k in res.factors) {
+            const score = res.factors[k];
+            const isHigh = score >= 2; 
+            
+            factorsHtml += `
+                <div class="factor-card" style="${isHigh ? 'border-left: 4px solid #f59e0b;' : 'border-left: 4px solid #10b981;'}">
+                    <div class="factor-header">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            ${k} 
+                            ${isHigh ? '<span class="tag-warn">需关注</span>' : ''}
+                        </div>
+                        <div style="font-size: 16px; color: #334155; font-weight:800;">${score}</div>
+                    </div>
+                    <div class="factor-body">
+                        <div style="font-size: 13px; color: #64748b; margin-bottom: 6px;">
+                            ${factorDefinitions[k]}
+                        </div>
+                         <div style="font-size: 12px; color: #94a3b8; margin-top: 10px; border-top: 1px dashed #e2e8f0; padding-top: 6px;" class="no-print">
+                            参考范围：<2分正常；≥2分可能有轻度困扰
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        app.innerHTML = `
+            <div class="card auto-height fade-in" style="width: 100%; padding:0; overflow:hidden;">
+                <div class="result-header ${advice.bgClass}">
+                    <h1 style="margin-bottom: 8px; font-size:22px;">测评结果分析</h1>
+                    <p style="opacity: 0.9; font-size: 13px;">测评时间：${new Date().toLocaleDateString()}</p>
+                </div>
+
+                <div style="padding: 0 20px 30px 20px;">
+                    <!-- 总评卡片 -->
+                    <div style="background: ${advice.lightBg}; border: 1px solid ${advice.border}; padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                        <h2 style="font-size: 18px; font-weight: 800; margin-bottom: 10px; color: ${advice.textColor}; display:flex; align-items:center; gap:6px;">
+                            ${advice.title}
+                        </h2>
+                        <p style="color: ${advice.textColor}; font-size: 14px; line-height:1.6; white-space: pre-wrap;">${advice.desc}</p>
+                    </div>
+
+                    <div class="score-grid">
+                        <div class="score-box">
+                            <div style="font-size: 12px; color: #64748b;">总分</div>
+                            <div class="score-val text-blue">${res.total}</div>
+                            <div style="font-size: 11px; color: #94a3b8;">区间 90-450</div>
+                        </div>
+                        <div class="score-box">
+                            <div style="font-size: 12px; color: #64748b;">总均分</div>
+                            <div class="score-val" style="color: ${res.avg >= 2 ? '#d97706' : '#059669'};">${res.avg}</div>
+                            <div style="font-size: 11px; color: #94a3b8;">≥2分有症状</div>
+                        </div>
+                        <div class="score-box">
+                            <div style="font-size: 12px; color: #64748b;">阳性项目</div>
+                            <div class="score-val" style="color: #334155;">${res.pos}</div>
+                            <div style="font-size: 11px; color: #94a3b8;">≥2分的题数</div>
+                        </div>
+                    </div>
+
+                    <h3 style="margin-bottom: 15px; border-bottom: 2px solid #f1f5f9; padding-bottom: 8px; color:#1e293b; font-size:16px;">十维度深度扫描</h3>
+                    ${factorsHtml}
+
+                    <!-- 心理师建议模块 -->
+                    <div class="advice-section no-print">
+                        <h4 style="color:#be185d; font-weight:bold; font-size:16px; margin-bottom:12px;">💊 心理师的“处方签”</h4>
+                        <div style="font-size:14px; color:#831843; line-height:1.7;">
+                            <p><strong>1. 如何看待这个结果？</strong><br>
+                            首先，请深呼吸。这个分数不是对您人格的判决书，而是您最近一周心理状态的“晴雨表”。就像感冒了体温会升高一样，心理压力大了分数也会升高。它在提醒您：<strong>“亲爱的，你该关照一下自己了。”</strong></p>
+                            
+                            <p style="margin-top:12px;"><strong>2. 给您的生活建议：</strong><br>
+                            ${advice.lifeTips}
+                            </p>
+
+                            <p style="margin-top:12px;"><strong>3. 什么时候需要找医生？</strong><br>
+                            如果您的总均分超过2.5分，或者某个单项超过3分，并且这种痛苦已经影响到了您的睡眠、工作或人际关系，请不要犹豫，去医院心理科或找专业咨询师聊聊。<strong>求助不是软弱，而是强者的智慧。</strong></p>
+                        </div>
+                    </div>
+
+                    <div class="no-print" style="display: flex; gap: 10px; justify-content: center; margin-top:30px;">
+                        <button class="btn btn-secondary" onclick="restart()">
+                            ${svgs.refresh} 重新测试
+                        </button>
+                        <button class="btn btn-primary" onclick="window.print()">
+                            ${svgs.print} 保存报告
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- 逻辑函数 ---
+    function startTest() { state.step = 'test'; state.idx = 0; state.ans = new Array(90).fill(0); state.isJumping = false; render(); }
+    
+    function selectOption(val) {
+        state.ans[state.idx] = val;
+        if (jumpTimer) clearTimeout(jumpTimer);
+        state.isJumping = true;
+        render(); 
+        jumpTimer = setTimeout(() => {
+            state.isJumping = false;
+            if(state.idx < 89) { state.idx++; render(); } 
+            else { state.step = 'result'; render(); }
+            jumpTimer = null;
+        }, 700);
+    }
+
+    function prevStep() {
+        if(state.idx > 0) {
+            if (jumpTimer) { clearTimeout(jumpTimer); jumpTimer = null; }
+            state.isJumping = false; state.idx--; render();
+        }
+    }
+
+    function nextStep() {
+        if(state.ans[state.idx] > 0) {
+            if (jumpTimer) { clearTimeout(jumpTimer); jumpTimer = null; }
+            state.isJumping = false;
+            if(state.idx < 89) { state.idx++; render(); } 
+            else { state.step = 'result'; render(); }
+        }
+    }
+
+    function restart() { if(confirm("确定要重新开始吗？")) { if (jumpTimer) clearTimeout(jumpTimer); state.step = 'intro'; render(); } }
+
+    function calcScore() {
+        const total = state.ans.reduce((a,b)=>a+b, 0);
+        const avg = (total/90).toFixed(2);
+        const pos = state.ans.filter(v=>v>=2).length;
+        const factorScores = {};
+        let max = 0;
+        for(let k in factors) {
+            let sum = 0;
+            factors[k].forEach(i => sum += (state.ans[i]||1));
+            const s = (sum / factors[k].length).toFixed(2);
+            factorScores[k] = s;
+            if(Number(s) > max) max = Number(s);
+        }
+        return { total, avg, pos, factors: factorScores, max };
+    }
+
+    // 深度总评逻辑
+    function getOverall(avg, max) {
+        avg = Number(avg); max = Number(max);
+        if (avg < 1.5 && max < 2) return {
+            title: "🎉 状态极佳：心理韧性强",
+            desc: "您的测试结果显示，您目前的心理能量非常充沛！\n\n您拥有很强的自我调节能力，在面对生活中的压力和挑战时，能够保持稳定的情绪和清晰的思维。您就像一棵根系发达的大树，风雨很难撼动您的根基。请继续保持这种积极、健康的生活方式，并试着将这份正能量传递给身边的人。",
+            lifeTips: "• 保持目前的运动和社交习惯。\n• 您现在的状态很适合去挑战一些新的目标或学习新技能。",
+            bgClass: "bg-green", lightBg: "#ecfdf5", border: "#a7f3d0", textColor: "#065f46"
+        };
+        if (avg < 2 || max < 2.5) return {
+            title: "🌱 状态良好：偶有波澜",
+            desc: "您的心理状态总体处于正常范围，属于现代人常见的“亚健康”状态。\n\n生活中偶尔的焦虑、疲惫或情绪低落是正常的生理反应。也许最近有一些具体的事情（如工作deadline、人际小摩擦）让您感到了一丝压力。这不代表您有问题，只是提醒您：该给心灵放个小假了。",
+            lifeTips: "• 试着每天花10分钟做正念冥想或深呼吸。\n• 规律作息，确保每晚有7小时的高质量睡眠。\n• 找朋友吃顿饭，吐槽一下最近的烦心事。",
+            bgClass: "bg-blue", lightBg: "#eff6ff", border: "#bfdbfe", textColor: "#1e40af"
+        };
+        if (avg < 2.5) return {
+            title: "🌧️ 值得关注：压力负荷较重",
+            desc: "测试显示您近期可能正背负着不小的心理包袱。\n\n您可能感到身心俱疲，或者某些特定的症状（如睡眠差、易怒、紧张）已经开始干扰您的正常生活。这就像是一个“心理过载”的信号灯。请不要责怪自己抗压能力差，每个人都有脆弱的时候，现在的您需要更多的关怀和休息。",
+            lifeTips: "• 暂时降低对自己的要求，允许自己“做不到”。\n• 尝试有氧运动（如慢跑、游泳），帮助身体分泌多巴胺。\n• 建议进行一次专业的心理咨询，梳理压力的源头。",
+            bgClass: "bg-orange", lightBg: "#fff7ed", border: "#fed7aa", textColor: "#9a3412"
+        };
+        return {
+            title: "🆘 重点关注：急需专业支持",
+            desc: "您的各项指标显示，目前的心理痛苦程度可能已经相当高了。\n\n您可能觉得生活灰暗、无助，或者身体出现明显的不适感。请记住：这绝不是因为您“想太多”或“矫情”，而是您的心理系统正在发出强烈的求救信号。这时候，依靠自己的力量硬扛是非常辛苦且低效的。",
+            lifeTips: "• 请务必前往医院心理科/精神科进行专业评估。\n• 将您的感受告诉信任的家人或朋友，不要独自承担。\n• 保证最基本的饮食和睡眠，这是恢复能量的基础。",
+            bgClass: "bg-red", lightBg: "#fef2f2", border: "#fecaca", textColor: "#991b1b"
+        };
+    }
+
+    render();
+</script>
+</body>
+</html>
